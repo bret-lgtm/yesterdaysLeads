@@ -19,6 +19,7 @@ const US_STATES = [
 
 const LEAD_TYPES = [
   { value: "final_expense", label: "Final Expense" },
+  { value: "premium_final_expense", label: "Premium Final Expense" },
   { value: "life", label: "Life" },
   { value: "veteran_life", label: "Veteran Life" },
   { value: "retirement", label: "Retirement" },

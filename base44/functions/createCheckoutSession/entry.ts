@@ -156,6 +156,7 @@ Deno.serve(async (req) => {
     const allPricingTiers = await base44.asServiceRole.entities.PricingTier.list('', 100);
     const DEFAULT_PRICING = {
       final_expense: [15, 10, 7.5, 5, 2.5, 1.25, 0.75],
+      premium_final_expense: [21, 14, 10, 7, 3.5, 1.75, 1],
       life: [21, 14, 10, 7, 3.5, 1.75, 1],
       veteran_life: [14, 9, 7, 5, 2, 1, 0.5],
       retirement: [29, 19, 14, 9, 4.5, 2.25, 1.25],

@@ -9,6 +9,7 @@ const typeLabels = {
   life: "Life",
   medicare: "Medicare",
   final_expense: "Final Exp.",
+  premium_final_expense: "Prem. Final Exp.",
   veteran_life: "Vet Life",
   retirement: "Retirement",
   annuity: "Annuity",
@@ -23,6 +24,7 @@ const typeColors = {
   life: "#8b5cf6",
   medicare: "#f59e0b",
   final_expense: "#06b6d4",
+  premium_final_expense: "#0e7490",
   veteran_life: "#f97316",
   retirement: "#ef4444",
   annuity: "#a855f7",
@@ -75,7 +77,7 @@ export default function SoldByType({ orders }) {
   console.log('Final soldByType:', soldByType);
 
   // Initialize all lead types with 0
-  const allTypes = ['auto', 'home', 'health', 'life', 'medicare', 'final_expense', 'veteran_life', 'retirement', 'annuity', 'recruiting'];
+  const allTypes = ['auto', 'home', 'health', 'life', 'medicare', 'final_expense', 'premium_final_expense', 'veteran_life', 'retirement', 'annuity', 'recruiting'];
   allTypes.forEach(type => {
     if (!soldByType[type]) {
       soldByType[type] = 0;

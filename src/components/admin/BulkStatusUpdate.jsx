@@ -15,7 +15,8 @@ const LEAD_TYPES = [
   { value: "health", label: "Health Insurance" },
   { value: "life", label: "Life Insurance" },
   { value: "medicare", label: "Medicare" },
-  { value: "final_expense", label: "Final Expense" }
+  { value: "final_expense", label: "Final Expense" },
+  { value: "premium_final_expense", label: "Premium Final Expense" }
 ];
 
 export default function BulkStatusUpdate({ leads, onUpdate }) {

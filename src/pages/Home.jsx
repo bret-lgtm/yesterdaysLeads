@@ -60,6 +60,7 @@ const features = [
 
 const leadTypes = [
   { name: "Final Expense", value: "final_expense", color: "bg-cyan-100 text-cyan-700 hover:bg-cyan-200" },
+  { name: "Premium Final Expense", value: "premium_final_expense", color: "bg-sky-100 text-sky-700 hover:bg-sky-200" },
   { name: "Life", value: "life", color: "bg-violet-100 text-violet-700 hover:bg-violet-200" },
   { name: "Veteran Life", value: "veteran_life", color: "bg-orange-100 text-orange-700 hover:bg-orange-200" },
   { name: "Retirement", value: "retirement", color: "bg-gray-100 text-red-600 hover:bg-gray-200" },

@@ -12,6 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 
 const typeLabels = {
   final_expense: "Final Expense",
+  premium_final_expense: "Premium Final Expense",
   life: "Life",
   veteran_life: "Veteran Life",
   retirement: "Retirement",
@@ -23,7 +24,7 @@ const typeLabels = {
   recruiting: "Recruiting"
 };
 
-const leadTypeOrder = ['final_expense', 'life', 'veteran_life', 'retirement', 'home', 'auto', 'medicare', 'health', 'annuity', 'recruiting'];
+const leadTypeOrder = ['final_expense', 'premium_final_expense', 'life', 'veteran_life', 'retirement', 'home', 'auto', 'medicare', 'health', 'annuity', 'recruiting'];
 
 const tierColumns = [
   { key: 'tier1', label: '1-3 days', min: 1, max: 3, ageParam: 'yesterday' },
