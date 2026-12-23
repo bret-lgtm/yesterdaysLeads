@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { peopleCustomerHas, onePerPerson } from '../../shared/samePerson.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
 const SUPABASE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -87,10 +88,14 @@ Deno.serve(async (req) => {
       return { ...lead, age_in_days };
     });
 
-    const replacements = allParsed.filter(lead => {
+    const matching = allParsed.filter(lead => {
       if (soldLeadIds.has(lead.id)) return false;
       return allowedSet.has(String(lead.state || '').toUpperCase());
     });
+
+    // Never a person this customer already has, and nobody twice
+    const customerPeople = await peopleCustomerHas(base44.asServiceRole.entities, order.customer_email);
+    const replacements = onePerPerson(matching, customerPeople).kept;
 
     if (replacements.length < neededCount) {
       return Response.json({

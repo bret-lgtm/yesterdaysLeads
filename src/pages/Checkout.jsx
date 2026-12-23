@@ -95,8 +95,9 @@ export default function Checkout() {
     setProcessing(true);
 
     try {
-      // Leads can be sold to another customer between adding them and paying. Drop those
-      // from the cart first so one stale lead never blocks the whole purchase.
+      // Leads can be sold to another customer between adding them and paying, and a cart can
+      // hold someone twice or someone this customer already has. Drop those from the cart
+      // first so one stale lead never blocks the whole purchase.
       let itemsToBuy = cartItems;
       const availability = await base44.functions.invoke('checkLeadAvailability', {
         lead_ids: cartItems.map(item => item.lead_id)
@@ -104,11 +105,13 @@ export default function Checkout() {
       const unavailableIds = new Set((availability.data?.unavailable || []).map(u => u.lead_id));
       if (unavailableIds.size > 0) {
         const removedCount = cartItems.filter(item => unavailableIds.has(item.lead_id)).length;
+        const onlyRepeats = availability.data.unavailable.every(u => ['already_yours', 'same_person'].includes(u.reason));
+        const why = onlyRepeats ? 'a repeat of someone you already have or have in this cart' : 'already sold or a repeat';
         itemsToBuy = cartItems.filter(item => !unavailableIds.has(item.lead_id));
         for (const item of cartItems.filter(i => unavailableIds.has(i.lead_id))) {
           removeFromCart(item.id);
         }
-        toast.error(`${removedCount} lead${removedCount > 1 ? 's were' : ' was'} already sold to another customer and removed from your cart.`);
+        toast.error(`${removedCount} lead${removedCount > 1 ? 's were' : ' was'} removed from your cart: ${why}.`);
         if (itemsToBuy.length === 0) {
           setProcessing(false);
           return;

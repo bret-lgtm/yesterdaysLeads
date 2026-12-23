@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 import Stripe from 'npm:stripe';
 import { getTierNumFromAge, getSoldTierKeys } from '../../shared/tierSuppression.ts';
+import { peopleInOrders, onePerPerson } from '../../shared/samePerson.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -41,6 +42,7 @@ Deno.serve(async (req) => {
     // Suppression check: remove any leads this customer already purchased
     const emailForSuppression = user?.email || customerEmail;
     let filteredCartItems = cartItems;
+    let customerPeople = new Set();
     if (emailForSuppression) {
       const existingCustomers = await base44.asServiceRole.entities.Customer.filter({ email: emailForSuppression });
       const existingCustomer = existingCustomers[0];
@@ -48,6 +50,7 @@ Deno.serve(async (req) => {
 
       // Also build external_id suppression set from all completed orders
       const priorOrders = await base44.asServiceRole.entities.Order.filter({ customer_email: emailForSuppression, status: 'completed' });
+      customerPeople = peopleInOrders(priorOrders);
       const suppressedExternalIds = new Set();
       for (const order of priorOrders) {
         for (const snap of (order.lead_data_snapshot || [])) {
@@ -148,6 +151,20 @@ Deno.serve(async (req) => {
       }
     }
 
+    // One person, one lead: drop anyone this customer already has, and all but the newest
+    // submission of anyone in the cart twice. Done before pricing, so a repeat is never charged.
+    const cartLeads = filteredCartItems.map(item => ({
+      ...(authoritativeById.get(item.lead_id) || authoritativeById.get(item.external_id)),
+      item
+    }));
+    const { kept, repeats } = onePerPerson(cartLeads, customerPeople);
+    if (repeats.length > 0) {
+      console.warn(`Checkout: removing ${repeats.length} lead(s) for people this customer already has or has twice in the cart`);
+      filteredCartItems = kept.map(lead => lead.item);
+      if (filteredCartItems.length === 0) {
+        return Response.json({ error: 'You already have the people in your cart from an earlier order. Please browse for new leads.' }, { status: 400 });
+      }
+    }
 
 
     // === SERVER-SIDE PRICE RECALCULATION ===

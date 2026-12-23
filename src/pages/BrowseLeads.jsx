@@ -187,7 +187,7 @@ export default function BrowseLeads() {
       const checked = await splitSellableLeads(leadsToAdd);
       if (checked.blockedCount > 0) {
         sellable = checked.sellable;
-        toast.error(`${checked.blockedCount} selected lead${checked.blockedCount > 1 ? 's have' : ' has'} already been sold and ${checked.blockedCount > 1 ? 'were' : 'was'} not added.`);
+        toast.error(`${checked.blockedCount} selected lead${checked.blockedCount > 1 ? 's were' : ' was'} not added: already sold, or a repeat of someone you have.`);
         if (sellable.length === 0) {
           setSelectedLeads([]);
           return;

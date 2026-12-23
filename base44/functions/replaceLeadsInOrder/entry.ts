@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { getTierNumFromAge } from '../../shared/tierSuppression.ts';
+import { peopleCustomerHas, isKnownPerson, personKeys } from '../../shared/samePerson.ts';
 
 // Replaces specific leads inside an existing order with fresh inventory of the
 // same lead type and the same state, keeping the order's totals untouched.
@@ -89,6 +90,10 @@ Deno.serve(async (req) => {
       if (lead.id) alreadyOwned.add(lead.id);
     }
 
+    // People this customer already has; each replacement picked below joins them.
+    const customerPeople = await peopleCustomerHas(base44.asServiceRole.entities, order.customer_email);
+    for (const lead of snapshot) for (const key of personKeys(lead)) customerPeople.add(key);
+
     // Candidate pool per lead type + state.
     const pools = {};
     for (const lead of removed) {
@@ -101,7 +106,7 @@ Deno.serve(async (req) => {
           row,
           age,
           tier: getTierNumFromAge(age),
-          available: !row[`tier_${getTierNumFromAge(age)}_sold`] && !alreadyOwned.has(row.id)
+          available: !row[`tier_${getTierNumFromAge(age)}_sold`] && !alreadyOwned.has(row.id) && !isKnownPerson(row, customerPeople)
         }))
         .filter((c) => c.available);
     }
@@ -139,7 +144,7 @@ Deno.serve(async (req) => {
       const targetAge = ageFromExternalId(lead.external_id);
       const targetTier = getTierNumFromAge(targetAge);
       const pool = pools[key]
-        .filter((c) => !used.has(c.row.id) && !sold.has(c.row.id))
+        .filter((c) => !used.has(c.row.id) && !sold.has(c.row.id) && !isKnownPerson(c.row, customerPeople))
         .sort((a, b) => {
           const tierA = a.tier === targetTier ? 0 : 1;
           const tierB = b.tier === targetTier ? 0 : 1;
@@ -151,6 +156,7 @@ Deno.serve(async (req) => {
         continue;
       }
       used.add(pool[0].row.id);
+      for (const key of personKeys(pool[0].row)) customerPeople.add(key);
       replacements.push({ index: targetIndexes[i], removed: lead, chosen: pool[0] });
     }
 

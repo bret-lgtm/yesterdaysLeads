@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { getTierNumFromAge } from '../../shared/tierSuppression.ts';
+import { peopleCustomerHas, isKnownPerson, onePerPerson } from '../../shared/samePerson.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
 const SUPABASE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -26,6 +27,8 @@ function ageInDays(lead) {
 // Tells the browse page whether a lead can still be added to a cart: a lead whose
 // current age tier (1-4) has already been sold can never be purchased, so it must
 // never enter the cart. Checked against live inventory plus the tier sale records.
+// For a signed-in customer it also holds back people they already have, and it only ever
+// passes one lead per person out of the ones asked about together.
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -46,7 +49,7 @@ export default async function (req) {
     for (let i = 0; i < uuidIds.length; i += 100) {
       const batch = uuidIds.slice(i, i + 100);
       const res = await fetch(
-        `${SUPABASE_URL}/rest/v1/aged_leads?select=id,external_id,created_at,tier_1_sold,tier_2_sold,tier_3_sold,tier_4_sold&id=in.(${batch.join(',')})`,
+        `${SUPABASE_URL}/rest/v1/aged_leads?select=id,external_id,created_at,last_name,email,phone,tier_1_sold,tier_2_sold,tier_3_sold,tier_4_sold&id=in.(${batch.join(',')})`,
         {
           headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
           signal: AbortSignal.timeout(10000)
@@ -76,7 +79,11 @@ export default async function (req) {
       for (const record of records) soldTierKeys.add(`${record.lead_id}:${record.tier}`);
     }
 
-    const available = [];
+    // Only the verified session says whose purchases to compare with, never the payload.
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
+    const customerPeople = await peopleCustomerHas(base44.asServiceRole.entities, user?.email);
+
+    const sellable = [];
     const unavailable = [];
     for (const id of leadIds) {
       const lead = leadById.get(id);
@@ -95,8 +102,16 @@ export default async function (req) {
           continue;
         }
       }
-      available.push(id);
+      if (isKnownPerson(lead, customerPeople)) {
+        unavailable.push({ lead_id: id, reason: 'already_yours' });
+        continue;
+      }
+      sellable.push(lead);
     }
+
+    const { kept, repeats } = onePerPerson(sellable);
+    const available = kept.map((lead) => lead.id);
+    for (const lead of repeats) unavailable.push({ lead_id: lead.id, reason: 'same_person' });
 
     return Response.json({ available, unavailable });
   } catch (error) {
