@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { peopleInOrders, isKnownPerson, newestSubmissions } from '../../shared/samePerson.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
 const SUPABASE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -53,6 +54,9 @@ Deno.serve(async (req) => {
       params.append('state', `eq.${filters.state}`);
     }
 
+    // A fixed order keeps the pages below from repeating or skipping rows
+    params.append('order', 'id');
+
     // Supabase default page size is 1000 — set a high limit
     params.append('limit', '20000');
 
@@ -76,6 +80,8 @@ Deno.serve(async (req) => {
     // suppression table silently caps at 5,000 of its 80,000+ rows and would let sold leads show.
     // Per-customer: leads this customer already purchased (all tiers — prevents duplicate buys)
     const customerSoldLeadIds = new Set();
+    // ...and every person they already have, whichever form submission it came from
+    let customerPeople = new Set();
 
     if (viewerEmail) {
       const customers = await base44.asServiceRole.entities.Customer.filter({ email: viewerEmail });
@@ -86,6 +92,7 @@ Deno.serve(async (req) => {
       }
 
       const customerOrders = await base44.asServiceRole.entities.Order.filter({ customer_email: viewerEmail, status: 'completed' });
+      customerPeople = peopleInOrders(customerOrders);
       for (const order of customerOrders) {
         for (const lid of (order.leads_purchased || [])) {
           customerSoldLeadIds.add(lid);
@@ -102,9 +109,11 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Process and filter leads
-    let filtered = leads
+    // Process and filter leads. Someone who sent the form more than once is on sale once,
+    // as their newest submission.
+    let filtered = newestSubmissions(leads)
       .filter(lead => {
+        if (isKnownPerson(lead, customerPeople)) return false;
         // Calculate age to determine current tier
         let _age = 0;
         if (lead.external_id) {

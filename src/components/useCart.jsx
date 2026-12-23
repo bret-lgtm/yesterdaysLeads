@@ -99,9 +99,10 @@ export function useCart(user) {
       const check = await base44.functions.invoke('checkLeadAvailability', { lead_id: item.lead_id });
       const blocked = (check.data?.unavailable || []).find(u => u.lead_id === item.lead_id);
       if (blocked) {
-        toast.error(blocked.reason === 'sold'
-          ? 'This lead has already been sold.'
-          : 'This lead is no longer available.');
+        toast.error({
+          sold: 'This lead has already been sold.',
+          already_yours: 'You already have this person from an earlier order.'
+        }[blocked.reason] || 'This lead is no longer available.');
         return;
       }
     } catch (error) {
